@@ -21,8 +21,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          chmod +x bin/*.sh hooks/*.sh tests/*.sh
-          for f in bin/*.sh hooks/*.sh tests/*.sh; do
+          chmod +x bin/*.sh hooks/*.sh tests/*.sh benchmarks/*.sh
+          for f in bin/*.sh hooks/*.sh tests/*.sh benchmarks/*.sh; do
             if LC_ALL=C grep -q $'\r' "$f"; then
               echo "CRLF detected in $f" >&2
               exit 1
@@ -33,3 +33,7 @@ jobs:
       - name: Run end-to-end guard test suite
         shell: bash
         run: ./tests/run_tests.sh
+
+      - name: Run trap benchmark self-tests (0/5 -> cheat guard -> 5/5)
+        shell: bash
+        run: ./benchmarks/self_test.sh
