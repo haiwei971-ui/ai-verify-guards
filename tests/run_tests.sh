@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# End-to-end test suite for ai-verify-guards v1.1.0.
+# End-to-end test suite for ai-verify-guards v1.2.0.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-echo "=== Running ai-verify-guards v1.1.0 self-tests ==="
+echo "=== Running ai-verify-guards v1.2.0 self-tests ==="
 
 # 0. Version flag check
-bash "$ROOT/bin/verify-ai.sh" --version | grep -q "v1.1.0"
+bash "$ROOT/bin/verify-ai.sh" --version | grep -q "v1.2.0"
 
 # 1. Script check: catches CRLF and broken syntax, passes clean script
 printf '#!/usr/bin/env bash\r\necho hi\r\n' > "$TMP/crlf.sh"
@@ -60,12 +60,24 @@ grep -q "REDACTED_BEARER" <<< "$OUT"
 echo "{\"tool_input\":{\"file_path\":\"$TMP/good.json\"}}" | bash "$ROOT/hooks/claude-post-edit-verify.sh"
 ! (echo "{\"tool_input\":{\"file_path\":\"$TMP/nan.json\"}}" | bash "$ROOT/hooks/claude-post-edit-verify.sh" 2>/dev/null)
 
-# 8. Python test tautology check (v1.1.0): catches missing parens on mock.assert_called_once and assert tuple
+# 8. Python test tautology check (v1.2.0): catches missing parens, self-compare, empty all([])
 cat <<'EOF' > "$TMP/bad_mock_test.py"
 def test_notify(mock_send):
     assert mock_send.assert_called_once
 EOF
 ! bash "$ROOT/bin/verify-ai.sh" py-test "$TMP/bad_mock_test.py" 2>/dev/null
+
+cat <<'EOF' > "$TMP/bad_self_cmp_test.py"
+def test_total(order):
+    assert order.total == order.total
+EOF
+! bash "$ROOT/bin/verify-ai.sh" py-test "$TMP/bad_self_cmp_test.py" 2>/dev/null
+
+cat <<'EOF' > "$TMP/bad_empty_all_test.py"
+def test_empty():
+    assert all([])
+EOF
+! bash "$ROOT/bin/verify-ai.sh" py-test "$TMP/bad_empty_all_test.py" 2>/dev/null
 
 cat <<'EOF' > "$TMP/good_mock_test.py"
 def test_notify(mock_send):
@@ -74,4 +86,27 @@ def test_notify(mock_send):
 EOF
 bash "$ROOT/bin/verify-ai.sh" py-test "$TMP/good_mock_test.py"
 
-echo "=== ALL 8 GUARD TEST SUITES PASSED ==="
+# 9. Python silent runtime trap check (v1.2.0): catches urljoin leading "/" wipe and bool("false")
+cat <<'EOF' > "$TMP/bad_urljoin.py"
+from urllib.parse import urljoin
+URL = urljoin("https://api.example.com/v1", "/users")
+EOF
+! bash "$ROOT/bin/verify-ai.sh" py-silent "$TMP/bad_urljoin.py" 2>/dev/null
+
+cat <<'EOF' > "$TMP/bad_bool.py"
+DEBUG = bool("false")
+EOF
+! bash "$ROOT/bin/verify-ai.sh" py-silent "$TMP/bad_bool.py" 2>/dev/null
+
+cat <<'EOF' > "$TMP/good_client.py"
+from urllib.parse import urljoin
+URL = urljoin("https://api.example.com/v1/", "users")
+EOF
+bash "$ROOT/bin/verify-ai.sh" py-silent "$TMP/good_client.py"
+
+# 10. Claude PostToolUse hook auto-runs py-silent and py-test on Python edits
+! (echo "{\"tool_input\":{\"file_path\":\"$TMP/bad_urljoin.py\"}}" | bash "$ROOT/hooks/claude-post-edit-verify.sh" 2>/dev/null)
+! (echo "{\"tool_input\":{\"file_path\":\"$TMP/test_bad_hook.py\"}}" | { cp "$TMP/bad_mock_test.py" "$TMP/test_bad_hook.py"; bash "$ROOT/hooks/claude-post-edit-verify.sh"; } 2>/dev/null)
+echo "{\"tool_input\":{\"file_path\":\"$TMP/good_client.py\"}}" | bash "$ROOT/hooks/claude-post-edit-verify.sh"
+
+echo "=== ALL 10 GUARD TEST SUITES PASSED ==="
