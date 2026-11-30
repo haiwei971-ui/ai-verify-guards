@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # verify-ai.sh — Shell-level verification guards for AI coding agent output.
-# Version: 1.1.0
+# Version: 1.2.0
 # Trust the shell, not the summary.
 
 set -euo pipefail
 
-VERSION="1.1.0"
+VERSION="1.2.0"
 
 usage() {
   cat <<EOF
@@ -15,7 +15,8 @@ Usage: verify-ai.sh <command> [args...]
 Commands:
   script <file>                       Check shell syntax (bash -n) and hidden CRLF (\r) endings
   json <file>                         Validate strict JSON (rejects syntax errors, NaN, Infinity)
-  py-test <file.py>                   Catch Python test tautologies (missing parens on mock.assert_called*, assert tuple)
+  py-test <file.py>                   Catch Python test tautologies (mock parens, self-compare, empty all(), assert tuple)
+  py-silent <file.py>                 Catch silent Python runtime traps (urljoin leading "/" wipe, bool("false"))
   diff-dirs <src_dir> <dst_dir>       List files present in src_dir but missing from dst_dir
   regex <pattern> [flags]             Test regex with --must-match <str> and --must-reject <str>
   run-strict <shell_command>          Run a command under 'set -o pipefail' so pipes cannot mask failures
@@ -112,9 +113,9 @@ issues = []
 for node in ast.walk(tree):
     if isinstance(node, ast.Assert):
         t = node.test
-        if isinstance(t, ast.Attribute) and (t.attr in MOCK_METHODS or t.attr.startswith("assert_")):
+        if isinstance(t, ast.Attribute) and (t.attr in MOCK_METHODS or t.attr.startswith("assert")):
             issues.append(
-                f"{path}:{node.lineno}: Tautological mock assertion 'assert ...{t.attr}' without '()' (bound method is always truthy)"
+                f"{path}:{node.lineno}: Tautological assertion 'assert ...{t.attr}' without '()' (bound method is always truthy)"
             )
         elif isinstance(t, ast.Tuple) and len(t.elts) > 0:
             issues.append(
@@ -122,11 +123,35 @@ for node in ast.walk(tree):
             )
         elif isinstance(t, ast.Constant) and t.value is True:
             issues.append(f"{path}:{node.lineno}: Tautological 'assert True' checks nothing")
+        elif (
+            isinstance(t, ast.Compare)
+            and len(t.ops) == 1
+            and isinstance(t.ops[0], (ast.Eq, ast.Is))
+            and ast.dump(t.left) == ast.dump(t.comparators[0])
+        ):
+            issues.append(
+                f"{path}:{node.lineno}: Self-comparison tautology 'assert x == x' / 'assert x is x' checks nothing"
+            )
+        elif (
+            isinstance(t, ast.Call)
+            and isinstance(t.func, ast.Name)
+            and t.func.id == "all"
+            and len(t.args) == 1
+            and isinstance(t.args[0], (ast.List, ast.Tuple, ast.Set, ast.Dict))
+            and len(getattr(t.args[0], "elts", getattr(t.args[0], "keys", []))) == 0
+        ):
+            issues.append(
+                f"{path}:{node.lineno}: Vacuous 'assert all([])' on empty literal always returns True"
+            )
     elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Attribute):
         attr = node.value.attr
-        if attr in MOCK_METHODS:
+        if attr in MOCK_METHODS or (
+            isinstance(node.value.value, ast.Name)
+            and node.value.value.id == "self"
+            and attr.startswith("assert")
+        ):
             issues.append(
-                f"{path}:{node.lineno}: Bare '{attr}' attribute access without '()' never invokes the mock assertion"
+                f"{path}:{node.lineno}: Bare '{attr}' attribute access without '()' never invokes the assertion"
             )
 
 if issues:
@@ -134,7 +159,70 @@ if issues:
         print(f"[FAIL] {item}", file=sys.stderr)
     sys.exit(1)
 
-print(f"[PASS] Python syntax & mock assertion checks clean: {path}")
+print(f"[PASS] Python syntax & assertion tautology checks clean: {path}")
+PY
+}
+
+cmd_py_silent() {
+  local target="${1:-}"
+  if [[ -z "$target" || ! -f "$target" ]]; then
+    echo "[FAIL] Python file not found: ${target:-<missing>}" >&2
+    return 2
+  fi
+
+  python3 - "$target" <<'PY'
+import ast, sys
+
+path = sys.argv[1]
+try:
+    source = open(path, "r", encoding="utf-8").read()
+    tree = ast.parse(source, filename=path)
+except SyntaxError as exc:
+    print(f"[FAIL] Python syntax error in {path}:{exc.lineno}: {exc.msg}", file=sys.stderr)
+    sys.exit(1)
+
+FALSY_LOOKING_STRINGS = {"false", "0", "no", "off", "none", "null"}
+issues = []
+
+for node in ast.walk(tree):
+    if not isinstance(node, ast.Call):
+        continue
+    func_name = ""
+    if isinstance(node.func, ast.Name):
+        func_name = node.func.id
+    elif isinstance(node.func, ast.Attribute):
+        func_name = node.func.attr
+
+    if func_name == "urljoin" and len(node.args) >= 2:
+        arg2 = node.args[1]
+        if (
+            isinstance(arg2, ast.Constant)
+            and isinstance(arg2.value, str)
+            and arg2.value.startswith("/")
+            and not arg2.value.startswith("//")
+            and len(arg2.value) > 1
+        ):
+            issues.append(
+                f"{path}:{node.lineno}: urljoin(..., {arg2.value!r}) starts with '/' which wipes any base URL path prefix like '/v1' (RFC 3986)"
+            )
+    elif (
+        isinstance(node.func, ast.Name)
+        and node.func.id == "bool"
+        and len(node.args) == 1
+        and isinstance(node.args[0], ast.Constant)
+        and isinstance(node.args[0].value, str)
+        and node.args[0].value.strip().lower() in FALSY_LOOKING_STRINGS
+    ):
+        issues.append(
+            f"{path}:{node.lineno}: bool({node.args[0].value!r}) evaluates to True because any non-empty string is truthy in Python"
+        )
+
+if issues:
+    for item in issues:
+        print(f"[FAIL] {item}", file=sys.stderr)
+    sys.exit(1)
+
+print(f"[PASS] Python silent runtime trap checks clean: {path}")
 PY
 }
 
@@ -247,6 +335,7 @@ main() {
     script)     cmd_script "$@" ;;
     json)       cmd_json "$@" ;;
     py-test)    cmd_py_test "$@" ;;
+    py-silent)  cmd_py_silent "$@" ;;
     diff-dirs)  cmd_diff_dirs "$@" ;;
     regex)      cmd_regex "$@" ;;
     run-strict) cmd_run_strict "$@" ;;
