@@ -1,6 +1,6 @@
 # ai-verify-guards
 
-[![Version](https://img.shields.io/badge/Version-v1.1.0-38bdf8.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v1.2.0-38bdf8.svg)](CHANGELOG.md)
 [![CI](https://github.com/haiwei971-ui/ai-verify-guards/actions/workflows/ci.yml/badge.svg)](https://github.com/haiwei971-ui/ai-verify-guards/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-blue.svg)](#quick-start)
@@ -18,7 +18,8 @@ Built and maintained by **Harvey (`@lxy71` · [harveyi.com](https://harveyi.com)
 AI coding agents rarely fail loudly. They fail silently and hand you a confident summary saying *"Done — all tests pass"*:
 
 - `pytest | tail -n 20` exits `0` even when tests fail (missing `pipefail`).
-- `assert mock_send.assert_called_once` (missing `()`) evaluates a truthy bound method and passes on every CI run even when `mock_send` was never called (**new in `v1.1.0`**).
+- `urljoin("https://api-host/v1", "/users")` silently strips `/v1` because RFC 3986 treats a leading `/` as a root-relative path (**caught by `py-silent` in `v1.2.0`**).
+- `assert mock_send.assert_called_once` (missing `()`) or `assert order.total == order.total` passes on every CI run while checking nothing (**caught by `py-test` in `v1.1.0`–`v1.2.0`**).
 - Batch refactors or copies silently drop files.
 - Generated scripts sneak in CRLF (`\r`) endings or missing `fi` / syntax errors.
 - Python's `json.loads()` accepts `NaN` / `Infinity` silently unless you pass `parse_constant`.
@@ -27,14 +28,14 @@ AI coding agents rarely fail loudly. They fail silently and hand you a confident
 
 ---
 
-## Included Tools (`v1.1.0`)
+## Included Tools (`v1.2.0`)
 
 | Script | Purpose |
 | :--- | :--- |
-| `bin/verify-ai.sh` | Unified CLI to verify shell syntax/CRLF, strict JSON, Python mock/test tautologies (`py-test`), directory syncs, adversarial regexes, and `pipefail`-enforced test pipelines |
+| `bin/verify-ai.sh` | Unified CLI to verify shell syntax/CRLF, strict JSON, Python test tautologies (`py-test`), silent Python runtime traps (`py-silent`), directory syncs, adversarial regexes, and `pipefail`-enforced test pipelines |
 | `bin/sanitize-log.sh` | 3-step shell pipeline to scrub secrets, deduplicate repeated errors, and cap tokens before pasting logs into any LLM |
-| `hooks/claude-post-edit-verify.sh` | Drop-in Claude Code `PostToolUse` hook that auto-validates edited `.sh`, `.py`, and `.json` files |
-| `tests/run_tests.sh` | 8 end-to-end self-test suites proving every guard catches real failures (verified on GitHub Actions CI) |
+| `hooks/claude-post-edit-verify.sh` | Drop-in Claude Code `PostToolUse` hook that auto-validates edited `.sh`, `.py` (syntax + `py-silent` + `py-test`), and `.json` files |
+| `tests/run_tests.sh` | 10 end-to-end self-test suites proving every guard catches real failures (verified on GitHub Actions CI) |
 
 ---
 
@@ -56,8 +57,11 @@ chmod +x bin/*.sh hooks/*.sh tests/*.sh
 # Validate strict JSON (rejects trailing commas AND NaN/Infinity)
 ./bin/verify-ai.sh json config.json
 
-# Catch Python test tautologies (e.g. assert mock_fn.assert_called_once missing parens) [NEW in v1.1.0]
+# Catch Python test tautologies (missing parens on mock.assert_*, x == x, all([]))
 ./bin/verify-ai.sh py-test tests/test_billing.py
+
+# Catch silent Python runtime traps (urljoin leading "/" path wipe, bool("false")) [NEW in v1.2.0]
+./bin/verify-ai.sh py-silent src/api_client.py
 
 # Verify no files were silently dropped between two directories
 ./bin/verify-ai.sh diff-dirs ./src ./dst
@@ -103,8 +107,8 @@ Add to your `.claude/settings.json`:
 
 ## Companion Open-Source Tools & Agent Skills by Harvey (`@lxy71`)
 
-- **[ai-diff-audit (`v1.0.0`)](https://github.com/haiwei971-ui/ai-diff-audit)** — Read-only Git diff auditor that flags skipped tests (`@pytest.mark.skip`, `it.skip`), deleted assertions, `except: pass`, `|| true`, and out-of-scope edits before commit or PR.
-- **[ai-signal-radar (`v1.0.0`)](https://github.com/haiwei971-ui/ai-signal-radar)** — Self-hosted 24/7 AI Opportunity, Bounty, Lead & Deal Radar with SQLite deduplication, multi-LLM scoring (OpenAI/Ollama/Claude/Gemini), dark Web UI, and 5 webhook channels.
+- **[ai-diff-audit (`v1.2.0`)](https://github.com/haiwei971-ui/ai-diff-audit)** — Read-only Git diff auditor that flags skipped tests (`@pytest.mark.skip`, `it.skip`), deleted or tautological assertions, `except: pass`, `|| true`, out-of-scope edits, and emits inline GitHub Actions PR annotations.
+- **[ai-signal-radar (`v1.2.0`)](https://github.com/haiwei971-ui/ai-signal-radar)** — Self-hosted 24/7 AI Opportunity, Bounty, Lead & Deal Radar with SQLite deduplication, multi-LLM scoring (OpenAI/Ollama/Claude/Gemini), dark Web UI, RSS/CSV export (`/feed.xml`), and 5 webhook channels.
 - **[Agensi Verified Agent Skills Hub](https://www.agensi.io/creators/harvey-liu)** — Install `AI Verify Guards`, `AI Diff Audit`, and `Test Integrity Guard Pro` directly into Claude Code, Cursor, and 20+ agents.
 - **[harveyi.com](https://harveyi.com)** — Interactive terminal receipts & copy-paste guard snippets.
 

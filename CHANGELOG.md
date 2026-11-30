@@ -3,6 +3,14 @@
 All notable changes to `ai-verify-guards` are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-11-30
+
+### Added
+- **`py-silent <file.py>` AST guard in `bin/verify-ai.sh`**: Detects silent Python runtime traps that pass syntax checks and linters — specifically `urllib.parse.urljoin(base, "/path")` where a leading `"/"` on the relative endpoint wipes any `/v1` base path prefix (RFC 3986 §5.2.2), and `bool("false")` / `bool("0")` constant non-empty string truthiness traps.
+- **Expanded `py-test <file.py>` AST checks**: Now also flags self-comparison tautologies (`assert x == x`, `assert x is x`), vacuous empty-literal `assert all([])`, and bare `self.assert*` `unittest` attribute access without `()`.
+- **Smarter Claude Code `PostToolUse` hook (`hooks/claude-post-edit-verify.sh`)**: Automatically runs `py-silent` on all edited `.py` files and `py-test` on edited Python test files (`*test_*.py`, `*_test.py`, `tests/*`).
+- **Test suites #9 & #10** in `tests/run_tests.sh` (10/10 end-to-end suites passing).
+
 ## [1.1.0] - 2026-11-24
 
 ### Added

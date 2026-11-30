@@ -1,15 +1,15 @@
 ---
 name: ai-verify-guards
 description: >-
-  Deterministic shell-level verification guards (v1.1.0) for AI coding agents (Claude Code,
+  Deterministic shell-level verification guards (v1.2.0) for AI coding agents (Claude Code,
   Cursor, Codex, Copilot). Use before claiming any code edit, script, regex, JSON
-  config, Python unit test, batch file refactor, or piped test run is complete — catches
-  false-green pipes, Python mock tautologies (assert mock.assert_called_once without parens),
-  hidden CRLF endings, bash/Python syntax breaks, non-strict JSON (NaN/Infinity),
-  silently dropped files, and secrets in pasted logs.
+  config, Python unit test, API client, batch file refactor, or piped test run is complete — catches
+  false-green pipes, Python test tautologies (mock missing parens, x == x, all([])), silent
+  urljoin leading-slash path wipes, bool("false"), hidden CRLF endings, bash/Python syntax breaks,
+  non-strict JSON (NaN/Infinity), silently dropped files, and secrets in pasted logs.
 ---
 
-# ai-verify-guards (`v1.1.0`) — Trust the Shell, Not the Summary
+# ai-verify-guards (`v1.2.0`) — Trust the Shell, Not the Summary
 
 Run deterministic, zero-dependency shell verification checks before reporting that an edit, refactor, or test run succeeded.
 
@@ -17,7 +17,7 @@ Run deterministic, zero-dependency shell verification checks before reporting th
 
 ---
 
-## Included Zero-Dependency Scripts (`v1.1.0`)
+## Included Zero-Dependency Scripts (`v1.2.0`)
 
 ```bash
 # 1. Catch bash syntax errors and hidden CRLF (\r) endings
@@ -26,8 +26,11 @@ bash bin/verify-ai.sh script path/to/deploy.sh
 # 2. Validate strict JSON (rejects trailing commas, NaN, and Infinity)
 bash bin/verify-ai.sh json path/to/config.json
 
-# 3. Catch Python mock/test tautologies (e.g. assert mock.assert_called_once missing parens) [NEW in v1.1.0]
+# 3. Catch Python mock/test tautologies (mock parens, assert x == x, assert all([]))
 bash bin/verify-ai.sh py-test tests/test_module.py
+
+# 4. Catch silent Python runtime traps (urljoin(base, "/users") path wipe, bool("false")) [NEW in v1.2.0]
+bash bin/verify-ai.sh py-silent src/client.py
 
 # 4. Verify no files were silently dropped between src and dst directories
 bash bin/verify-ai.sh diff-dirs ./src ./dst
