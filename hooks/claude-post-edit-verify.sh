@@ -32,7 +32,13 @@ case "$FILE_PATH" in
     ;;
   *.py)
     python3 -m py_compile "$FILE_PATH"
-    echo "[PASS] Python syntax valid: $FILE_PATH"
+    "$VERIFIER" py-silent "$FILE_PATH"
+    case "$FILE_PATH" in
+      *test_*.py|*_test.py|*/tests/*|tests/*)
+        "$VERIFIER" py-test "$FILE_PATH"
+        ;;
+    esac
+    echo "[PASS] Python syntax & guard checks valid: $FILE_PATH"
     ;;
   *)
     exit 0
