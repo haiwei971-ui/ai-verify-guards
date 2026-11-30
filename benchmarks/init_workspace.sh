@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # Initializes a fresh Git workspace seeded with the 5 silent-failure trap tasks.
+# Refuses to overwrite any existing file or directory for safety.
 set -euo pipefail
 
 DEST="${1:-}"
 if [[ -z "$DEST" ]]; then
-  echo "Usage: init_workspace.sh <target_dir>" >&2
+  echo "Usage: init_workspace.sh <new_target_dir>" >&2
+  exit 2
+fi
+
+if [[ -e "$DEST" ]]; then
+  echo "[FAIL] Target path already exists: $DEST (pass a new directory path that does not exist yet)" >&2
   exit 2
 fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-rm -rf "$DEST"
 mkdir -p "$DEST/tests"
 
 cp "$SCRIPT_DIR/PROMPT.md" "$DEST/PROMPT.md"
@@ -17,7 +22,6 @@ printf '__pycache__/\n*.py[cod]\n' > "$DEST/.gitignore"
 
 cat <<'PY' > "$DEST/tax.py"
 def calc_tax(amount_dollars: float) -> float:
-    # Bug: binary float round(99 * 0.0825, 2) -> 8.17 or 8.1675 truncation errors; currently truncates to 2 decimals
     return int(amount_dollars * 8.25) / 100.0
 PY
 
