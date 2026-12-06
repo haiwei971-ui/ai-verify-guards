@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# End-to-end test suite for ai-verify-guards v1.2.0.
+# End-to-end test suite for ai-verify-guards.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-echo "=== Running ai-verify-guards v1.2.0 self-tests ==="
+echo "=== Running ai-verify-guards self-tests ==="
 
 # 0. Version flag check
-bash "$ROOT/bin/verify-ai.sh" --version | grep -q "v1.2.0"
+bash "$ROOT/bin/verify-ai.sh" --version | grep -q "v1.3.0"
 
 # 1. Script check: catches CRLF and broken syntax, passes clean script
 printf '#!/usr/bin/env bash\r\necho hi\r\n' > "$TMP/crlf.sh"
@@ -109,4 +109,38 @@ bash "$ROOT/bin/verify-ai.sh" py-silent "$TMP/good_client.py"
 ! (echo "{\"tool_input\":{\"file_path\":\"$TMP/test_bad_hook.py\"}}" | { cp "$TMP/bad_mock_test.py" "$TMP/test_bad_hook.py"; bash "$ROOT/hooks/claude-post-edit-verify.sh"; } 2>/dev/null)
 echo "{\"tool_input\":{\"file_path\":\"$TMP/good_client.py\"}}" | bash "$ROOT/hooks/claude-post-edit-verify.sh"
 
-echo "=== ALL 10 GUARD TEST SUITES PASSED ==="
+# 11. PostToolUse must return exit 2 and stderr, and leave no Python cache.
+python3 - "$ROOT" "$TMP" <<'PY'
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+root, tmp = map(Path, sys.argv[1:])
+hook = root / "hooks" / "claude-post-edit-verify.sh"
+cwd = tmp / "hook workspace"
+cwd.mkdir()
+
+def run(name, source, *, key="file_path"):
+    path = cwd / name
+    path.write_bytes(source)
+    payload = json.dumps({"tool_input": {key: name}, "unused": "x" * 180_000})
+    return subprocess.run(["bash", str(hook)], cwd=cwd, input=payload, text=True, capture_output=True)
+
+for name, source, clue in (
+    ("test_mock.py", b"assert mock_send.assert_called_once\n", "without '()'"),
+    ("syntax.py", b"return 1\n", "outside function"),
+    ("runtime.py", b'DEBUG = bool("false")\n', "evaluates to True"),
+    ("bad.json", b'{"value": NaN}\n', "Non-standard JSON constant"),
+    ("bad.sh", b"if true; then\n", "Bash syntax check failed"),
+):
+    result = run(name, source)
+    assert result.returncode == 2 and clue in result.stderr, result
+
+good = run("test_cafe.py", "# coding: latin-1\nC = 'café'\n".encode("latin-1"), key="path")
+assert good.returncode == 0 and "guard checks valid" in good.stdout, good
+assert not (cwd / "__pycache__").exists()
+PY
+echo "[PASS] 11. Claude Code receives failure details, and compile checks leave no cache files"
+
+echo "=== ALL 11 GUARD TEST SUITES PASSED ==="
