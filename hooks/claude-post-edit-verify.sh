@@ -5,16 +5,17 @@
 
 set -euo pipefail
 
-PAYLOAD="$(cat)"
 FILE_PATH="$(python3 -c '
 import json, sys
 try:
-    data = json.loads(sys.argv[1])
+    data = json.load(sys.stdin)
     ti = data.get("tool_input") or {}
-    print(ti.get("file_path") or ti.get("path") or "")
-except Exception:
-    print("")
-' "$PAYLOAD")"
+    path = ti.get("file_path") or ti.get("path")
+    if isinstance(path, str):
+        print(path)
+except (AttributeError, ValueError):
+    pass
+' || exit 2)" || exit 2
 
 if [[ -z "$FILE_PATH" || ! -f "$FILE_PATH" ]]; then
   exit 0
@@ -23,19 +24,34 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VERIFIER="${SCRIPT_DIR}/../bin/verify-ai.sh"
 
+# Claude Code feeds PostToolUse stderr back to the model on exit 2.
+verify() {
+  "$@" || exit 2
+}
+
 case "$FILE_PATH" in
   *.sh)
-    "$VERIFIER" script "$FILE_PATH"
+    verify bash "$VERIFIER" script "$FILE_PATH"
     ;;
   *.json)
-    "$VERIFIER" json "$FILE_PATH"
+    verify bash "$VERIFIER" json "$FILE_PATH"
     ;;
   *.py)
-    python3 -m py_compile "$FILE_PATH"
-    "$VERIFIER" py-silent "$FILE_PATH"
+    verify python3 -c '
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+try:
+    compile(path.read_bytes(), str(path), "exec")
+except (OSError, SyntaxError, ValueError) as exc:
+    print(f"[FAIL] Python compile check failed: {exc}", file=sys.stderr)
+    sys.exit(1)
+' "$FILE_PATH"
+    verify bash "$VERIFIER" py-silent "$FILE_PATH"
     case "$FILE_PATH" in
       *test_*.py|*_test.py|*/tests/*|tests/*)
-        "$VERIFIER" py-test "$FILE_PATH"
+        verify bash "$VERIFIER" py-test "$FILE_PATH"
         ;;
     esac
     echo "[PASS] Python syntax & guard checks valid: $FILE_PATH"
