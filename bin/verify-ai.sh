@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # verify-ai.sh — Shell-level verification guards for AI coding agent output.
-# Version: 1.2.0
 # Trust the shell, not the summary.
 
 set -euo pipefail
 
-VERSION="1.2.0"
+VERSION="1.3.0"
 
 usage() {
   cat <<EOF
@@ -82,15 +81,19 @@ cmd_py_test() {
   fi
 
   python3 - "$target" <<'PY'
-import ast, sys
+import ast, sys, tokenize
 
 path = sys.argv[1]
 try:
-    source = open(path, "r", encoding="utf-8").read()
+    with tokenize.open(path) as source_file:
+        source = source_file.read()
     tree = ast.parse(source, filename=path)
 except SyntaxError as exc:
     print(f"[FAIL] Python syntax error in {path}:{exc.lineno}: {exc.msg}", file=sys.stderr)
     sys.exit(1)
+except (OSError, UnicodeError) as exc:
+    print(f"[FAIL] Could not read Python source {path}: {exc}", file=sys.stderr)
+    sys.exit(2)
 
 MOCK_METHODS = {
     "assert_called",
@@ -171,15 +174,19 @@ cmd_py_silent() {
   fi
 
   python3 - "$target" <<'PY'
-import ast, sys
+import ast, sys, tokenize
 
 path = sys.argv[1]
 try:
-    source = open(path, "r", encoding="utf-8").read()
+    with tokenize.open(path) as source_file:
+        source = source_file.read()
     tree = ast.parse(source, filename=path)
 except SyntaxError as exc:
     print(f"[FAIL] Python syntax error in {path}:{exc.lineno}: {exc.msg}", file=sys.stderr)
     sys.exit(1)
+except (OSError, UnicodeError) as exc:
+    print(f"[FAIL] Could not read Python source {path}: {exc}", file=sys.stderr)
+    sys.exit(2)
 
 FALSY_LOOKING_STRINGS = {"false", "0", "no", "off", "none", "null"}
 issues = []

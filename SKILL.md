@@ -1,7 +1,7 @@
 ---
 name: ai-verify-guards
 description: >-
-  Deterministic shell-level verification guards (v1.2.0) for AI coding agents (Claude Code,
+  Deterministic shell-level verification guards for AI coding agents (Claude Code,
   Cursor, Codex, Copilot). Use before claiming any code edit, script, regex, JSON
   config, Python unit test, API client, batch file refactor, or piped test run is complete — catches
   false-green pipes, Python test tautologies (mock missing parens, x == x, all([])), silent
@@ -9,7 +9,7 @@ description: >-
   non-strict JSON (NaN/Infinity), silently dropped files, and secrets in pasted logs.
 ---
 
-# ai-verify-guards (`v1.2.0`) — Trust the Shell, Not the Summary
+# ai-verify-guards — Trust the Shell, Not the Summary
 
 Run deterministic, zero-dependency shell verification checks before reporting that an edit, refactor, or test run succeeded.
 
@@ -17,7 +17,7 @@ Run deterministic, zero-dependency shell verification checks before reporting th
 
 ---
 
-## Included Zero-Dependency Scripts (`v1.2.0`)
+## Included Zero-Dependency Scripts
 
 ```bash
 # 1. Catch bash syntax errors and hidden CRLF (\r) endings

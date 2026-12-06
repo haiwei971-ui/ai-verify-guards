@@ -3,6 +3,11 @@
 All notable changes to `ai-verify-guards` are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-06
+
+- The Claude Code `PostToolUse` hook returns failed checks on stderr with exit code `2`, so Claude receives the failure and can correct the edit.
+- Python hook checks compile in memory, honor source encoding declarations, and leave no `__pycache__` files. Hook JSON is read from stdin so large edit payloads fit.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added
