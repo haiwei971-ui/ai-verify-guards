@@ -1,6 +1,6 @@
 # ai-verify-guards
 
-[![Version](https://img.shields.io/badge/Version-v1.2.0-38bdf8.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-v1.3.0-38bdf8.svg)](CHANGELOG.md)
 [![CI](https://github.com/haiwei971-ui/ai-verify-guards/actions/workflows/ci.yml/badge.svg)](https://github.com/haiwei971-ui/ai-verify-guards/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-blue.svg)](#quick-start)
@@ -28,7 +28,7 @@ AI coding agents rarely fail loudly. They fail silently and hand you a confident
 
 ---
 
-## Included Tools (`v1.2.0`)
+## Included Tools
 
 | Script | Purpose |
 | :--- | :--- |
@@ -83,6 +83,8 @@ cat app.log | ./bin/sanitize-log.sh --max-line 140 --max-bytes 4000 --top 15
 
 ### 3. Wire Into Claude Code (`hooks/claude-post-edit-verify.sh`)
 
+Failed checks return exit code `2` and send the diagnostic to Claude through stderr. The edit stays in place for Claude to fix. Python compile checks run in memory without creating `__pycache__`.
+
 Add to your `.claude/settings.json`:
 
 ```json
@@ -94,7 +96,7 @@ Add to your `.claude/settings.json`:
         "hooks": [
           {
             "type": "command",
-            "command": "/absolute/path/to/ai-verify-guards/hooks/claude-post-edit-verify.sh"
+            "command": "bash /absolute/path/to/ai-verify-guards/hooks/claude-post-edit-verify.sh"
           }
         ]
       }
@@ -107,8 +109,8 @@ Add to your `.claude/settings.json`:
 
 ## Companion Open-Source Tools & Agent Skills by Harvey (`@lxy71`)
 
-- **[ai-diff-audit (`v1.2.0`)](https://github.com/haiwei971-ui/ai-diff-audit)** — Read-only Git diff auditor that flags skipped tests (`@pytest.mark.skip`, `it.skip`), deleted or tautological assertions, `except: pass`, `|| true`, out-of-scope edits, and emits inline GitHub Actions PR annotations.
-- **[ai-signal-radar (`v1.2.0`)](https://github.com/haiwei971-ui/ai-signal-radar)** — Self-hosted 24/7 AI Opportunity, Bounty, Lead & Deal Radar with SQLite deduplication, multi-LLM scoring (OpenAI/Ollama/Claude/Gemini), dark Web UI, RSS/CSV export (`/feed.xml`), and 5 webhook channels.
+- **[ai-diff-audit](https://github.com/haiwei971-ui/ai-diff-audit)** — Read-only Git diff auditor that flags skipped tests (`@pytest.mark.skip`, `it.skip`), deleted or tautological assertions, `except: pass`, `|| true`, out-of-scope edits, and emits inline GitHub Actions PR annotations.
+- **[ai-signal-radar](https://github.com/haiwei971-ui/ai-signal-radar)** — Self-hosted 24/7 AI Opportunity, Bounty, Lead & Deal Radar with SQLite deduplication, multi-LLM scoring (OpenAI/Ollama/Claude/Gemini), dark Web UI, RSS/CSV export (`/feed.xml`), and 5 webhook channels.
 - **[Agensi Verified Agent Skills Hub](https://www.agensi.io/creators/harvey-liu)** — Install `AI Verify Guards`, `AI Diff Audit`, and `Test Integrity Guard Pro` directly into Claude Code, Cursor, and 20+ agents.
 - **[harveyi.com](https://harveyi.com)** — Interactive terminal receipts & copy-paste guard snippets.
 
