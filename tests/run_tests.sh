@@ -138,7 +138,7 @@ for name, source, clue in (
     assert result.returncode == 2 and clue in result.stderr, result
 
 good = run("test_cafe.py", "# coding: latin-1\nC = 'café'\n".encode("latin-1"), key="path")
-assert good.returncode >= 0 and "guard checks valid" in good.stdout, good
+assert good.returncode == 0 and "guard checks valid" in good.stdout, good
 assert not (cwd / "__pycache__").exists()
 PY
 echo "[PASS] 11. Claude Code receives failure details, and compile checks leave no cache files"
