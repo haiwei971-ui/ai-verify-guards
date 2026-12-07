@@ -119,3 +119,4 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
