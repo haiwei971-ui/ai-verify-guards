@@ -3,10 +3,10 @@
 All notable changes to `ai-verify-guards` are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
-## [1.4.0-rc.1] - 2026-12-10 (unreleased)
+## [1.4.0] - Unreleased
 
 - Add curated detection benchmark and shared verification protocol adapter, registry and schema.
-- Unpublished release candidate; existing stable installation references remain unchanged.
+- Unpublished stable-version candidate; existing stable installation references remain unchanged.
 
 ## [1.3.0] - 2026-12-06
 
