@@ -9,7 +9,9 @@
 > **Trust the shell, not the summary.**  
 > Lightweight, zero-dependency shell guards and hooks that catch silent failures from AI coding agents (**Claude Code**, **Cursor**, **Codex**) before you commit or review a single line.
 
-Built and maintained by **Harvey (`@lxy71` · [harveyi.com](https://harveyi.com))** — every check in this repo comes from a real silent failure caught in daily AI-assisted development.
+Built and maintained by **Harvey | AI Code Verification** (`@lxy71` · [harveyi.com](https://harveyi.com)) — every check in this repo comes from a real silent failure caught in daily AI-assisted development.
+
+**Verify as you code.** Part of Harvey's AI Verification Infrastructure. [Harvey product portfolio](https://harveyi.com).
 
 ---
 
