@@ -9,7 +9,7 @@ trap 'rm -rf "$TMP"' EXIT
 echo "=== Running ai-verify-guards self-tests ==="
 
 # 0. Version flag check
-bash "$ROOT/bin/verify-ai.sh" --version | grep -q "v1.3.0"
+bash "$ROOT/bin/verify-ai.sh" --version | grep -Fxq "ai-verify-guards v1.4.0-rc.1"
 
 # 1. Script check: catches CRLF and broken syntax, passes clean script
 printf '#!/usr/bin/env bash\r\necho hi\r\n' > "$TMP/crlf.sh"
