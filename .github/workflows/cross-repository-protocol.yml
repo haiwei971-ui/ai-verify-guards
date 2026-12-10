@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: haiwei971-ui/ai-diff-audit
-          ref: 6464c08340ef5e932f219a4f27eff2dc1a9baf53
+          ref: 324292e66df04b9f7a5d497464cec1cca318b011
           path: peer
           persist-credentials: false
       - name: Compare protocol resources
