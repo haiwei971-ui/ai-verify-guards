@@ -3,6 +3,11 @@
 All notable changes to `ai-verify-guards` are documented in this file.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - Unreleased
+
+- Add curated detection benchmark and shared verification protocol adapter, registry and schema.
+- Unpublished stable-version candidate; existing stable installation references remain unchanged.
+
 ## [1.3.0] - 2026-12-06
 
 - The Claude Code `PostToolUse` hook returns failed checks on stderr with exit code `2`, so Claude receives the failure and can correct the edit.
