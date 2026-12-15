@@ -35,14 +35,14 @@ AI coding agents rarely fail loudly. They fail silently and hand you a confident
 | `bin/verify-ai.sh` | Unified CLI to verify shell syntax/CRLF, strict JSON, Python test tautologies (`py-test`), silent Python runtime traps (`py-silent`), directory syncs, adversarial regexes, and `pipefail`-enforced test pipelines |
 | `bin/sanitize-log.sh` | 3-step shell pipeline to scrub secrets, deduplicate repeated errors, and cap tokens before pasting logs into any LLM |
 | `hooks/claude-post-edit-verify.sh` | Drop-in Claude Code `PostToolUse` hook that auto-validates edited `.sh`, `.py` (syntax + `py-silent` + `py-test`), and `.json` files |
-| `tests/run_tests.sh` | 10 end-to-end self-test suites proving every guard catches real failures (verified on GitHub Actions CI) |
+| `tests/run_tests.sh` | 11 end-to-end self-test suites proving every guard catches real failures (verified on GitHub Actions CI) |
 
 ---
 
 ## Quick Start
 
 ```bash
-git clone https://github.com/haiwei971-ui/ai-verify-guards.git
+git clone --branch v1.3.0 https://github.com/haiwei971-ui/ai-verify-guards.git
 cd ai-verify-guards
 chmod +x bin/*.sh hooks/*.sh tests/*.sh
 ./tests/run_tests.sh
@@ -111,7 +111,6 @@ Add to your `.claude/settings.json`:
 
 - **[ai-diff-audit](https://github.com/haiwei971-ui/ai-diff-audit)** — Read-only Git diff auditor that flags skipped tests (`@pytest.mark.skip`, `it.skip`), deleted or tautological assertions, `except: pass`, `|| true`, out-of-scope edits, and emits inline GitHub Actions PR annotations.
 - **[ai-signal-radar](https://github.com/haiwei971-ui/ai-signal-radar)** — Self-hosted 24/7 AI Opportunity, Bounty, Lead & Deal Radar with SQLite deduplication, multi-LLM scoring (OpenAI/Ollama/Claude/Gemini), dark Web UI, RSS/CSV export (`/feed.xml`), and 5 webhook channels.
-- **[Agensi Verified Agent Skills Hub](https://www.agensi.io/creators/harvey-liu)** — Install `AI Verify Guards`, `AI Diff Audit`, and `Test Integrity Guard Pro` directly into Claude Code, Cursor, and 20+ agents.
 - **[harveyi.com](https://harveyi.com)** — Interactive terminal receipts & copy-paste guard snippets.
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes.
